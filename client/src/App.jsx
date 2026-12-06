@@ -3,6 +3,7 @@ import AcademicProfile from './AcademicProfile.jsx'
 import CareerRoadmap from './CareerRoadmap.jsx'
 import MyActionPlan from './MyActionPlan.jsx'
 import MyUniversities from './MyUniversities.jsx'
+import { apiUrl } from './api.js'
 import { careerPathways, getCareerRecommendations } from './careerPathways.js'
 import './App.css'
 
@@ -180,7 +181,7 @@ const careerOptions = [
 ]
 
 async function getChecklistItems() {
-  const response = await fetch('/api/checklist')
+  const response = await fetch(apiUrl('/api/checklist'))
   if (!response.ok) {
     throw await getApiError(response, 'Unable to load your checklist.')
   }
@@ -255,7 +256,7 @@ function App() {
     setAddingTask(true)
     setChecklistError('')
     try {
-      const response = await fetch('/api/checklist', {
+      const response = await fetch(apiUrl('/api/checklist'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title }),
@@ -285,7 +286,7 @@ function App() {
     setChecklistError('')
     setUpdatingItems((items) => new Set(items).add(item.id))
     try {
-      const response = await fetch(`/api/checklist/${item.id}`, {
+      const response = await fetch(apiUrl(`/api/checklist/${item.id}`), {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ completed: !item.completed }),

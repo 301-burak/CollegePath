@@ -1,4 +1,5 @@
 import { getRoadmapViewModel } from './careerPathways.js'
+import { apiUrl } from './api.js'
 
 export const actionPlanCategories = [
   'Recommended courses',
@@ -26,9 +27,9 @@ export async function fetchActionPlanData(fetcher = fetch) {
   let responses
   try {
     responses = await Promise.all([
-      fetcher('/api/profile'),
-      fetcher('/api/university-goals'),
-      fetcher('/api/universities'),
+      fetcher(apiUrl('/api/profile')),
+      fetcher(apiUrl('/api/university-goals')),
+      fetcher(apiUrl('/api/universities')),
     ])
   } catch {
     throw new Error('Unable to connect to the local CollegePath server. Check that it is running and try again.')

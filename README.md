@@ -117,7 +117,7 @@ The backend listens on `0.0.0.0` in production and creates the database director
 
 ### Vercel frontend
 
-Set the project root directory to `client`, build command to `npm run build`, and output directory to `dist`. The frontend calls relative `/api` paths, so configure a Vercel rewrite for `/api/:path*` to the Railway service URL, preserving the path. Direct browser-to-Railway requests would require a frontend code change to support a public API base URL; if you choose that approach later, ensure `FRONTEND_URL` exactly matches the deployed frontend origin. Do not put secrets in `VITE_` variables; they are embedded in the public frontend build.
+Set the project root directory to `client`, build command to `npm run build`, and output directory to `dist`. Configure the Vercel environment variable `VITE_API_URL` to the Railway backend origin (for example, `https://collegepath-production-b5f34044.up.railway.app`, without a trailing slash). The frontend uses this base URL for API requests in production. Leave it unset for local development; Vite's `/api` proxy continues to forward requests to `http://127.0.0.1:3001`. Set Railway's `FRONTEND_URL` to the exact deployed Vercel origin so its CORS policy allows the frontend. Do not put secrets in `VITE_` variables; they are embedded in the public frontend build.
 
 ### Public-demo privacy
 

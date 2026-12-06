@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiUrl } from './api.js'
 import './AcademicProfile.css'
 
 const courseLevels = ['Regular', 'Honors', 'AP', 'IB', 'Dual Credit']
@@ -87,7 +88,7 @@ function AcademicProfile() {
     setLoadError('')
     setError('')
     try {
-      const data = await requestJson('/api/profile')
+      const data = await requestJson(apiUrl('/api/profile'))
       populateAcademicData(data, setProfile, setCourses, setTestScores)
     } catch (loadRequestError) {
       setLoadError(loadRequestError.message || 'Unable to load your academic profile.')
@@ -98,7 +99,7 @@ function AcademicProfile() {
 
   useEffect(() => {
     let active = true
-    requestJson('/api/profile')
+    requestJson(apiUrl('/api/profile'))
       .then((data) => {
         if (active) populateAcademicData(data, setProfile, setCourses, setTestScores)
       })
@@ -125,7 +126,7 @@ function AcademicProfile() {
     clearFeedback()
     setSavingProfile(true)
     try {
-      const savedProfile = await requestJson('/api/profile', {
+      const savedProfile = await requestJson(apiUrl('/api/profile'), {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -171,7 +172,7 @@ function AcademicProfile() {
     event.preventDefault()
     clearFeedback()
     setSavingCourse(true)
-    const url = editingCourseId === null ? '/api/courses' : `/api/courses/${editingCourseId}`
+    const url = apiUrl(editingCourseId === null ? '/api/courses' : `/api/courses/${editingCourseId}`)
     try {
       const savedCourse = await requestJson(url, {
         method: editingCourseId === null ? 'POST' : 'PUT',
@@ -197,7 +198,7 @@ function AcademicProfile() {
     if (!window.confirm(`Delete ${course.courseName} from your profile?`)) return
     clearFeedback()
     try {
-      await requestJson(`/api/courses/${course.id}`, { method: 'DELETE' })
+      await requestJson(apiUrl(`/api/courses/${course.id}`), { method: 'DELETE' })
       setCourses((items) => items.filter((item) => item.id !== course.id))
       if (editingCourseId === course.id) resetCourseForm()
       setStatus('Course deleted.')
@@ -229,7 +230,9 @@ function AcademicProfile() {
     event.preventDefault()
     clearFeedback()
     setSavingTest(true)
-    const url = editingTestId === null ? '/api/test-scores' : `/api/test-scores/${editingTestId}`
+    const url = apiUrl(editingTestId === null
+      ? '/api/test-scores'
+      : `/api/test-scores/${editingTestId}`)
     try {
       const savedTestScore = await requestJson(url, {
         method: editingTestId === null ? 'POST' : 'PUT',
@@ -256,7 +259,7 @@ function AcademicProfile() {
     if (!window.confirm(`Delete this ${formatTestType(testScore.testType)} score?`)) return
     clearFeedback()
     try {
-      await requestJson(`/api/test-scores/${testScore.id}`, { method: 'DELETE' })
+      await requestJson(apiUrl(`/api/test-scores/${testScore.id}`), { method: 'DELETE' })
       setTestScores((items) => items.filter((item) => item.id !== testScore.id))
       if (editingTestId === testScore.id) resetTestForm()
       setStatus('Test score deleted.')
