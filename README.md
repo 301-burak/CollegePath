@@ -1,66 +1,85 @@
-# CollegePath
+# CollegePath 2.0
 
-CollegePath is a full-stack college and career planning demo for high school students. Students can explore rule-based career suggestions from their interests and keep a checklist of college-planning tasks.
+CollegePath 2.0 is a local college and career planning prototype for high school students. It combines an editable academic profile, rule-based career exploration and roadmaps, a small sourced university catalog, a personalized action plan, and a persistent checklist.
 
-## Intended Users
-
-The application is intended for high school students exploring possible careers and organizing college-planning next steps. Recommendations are starting points for exploration, not professional or individualized career guidance.
+Career and action-plan suggestions are starting points for exploration, not professional or individualized guidance. University information is a reference to official sources, not an admissions assessment.
 
 ## Features
 
-- Select interests in Technology, Engineering, Business, Healthcare, Arts, and Science to see three related career suggestions.
-- Review each career's description, useful skills, and a suggested next step for a high school student.
-- Create checklist items and mark them complete or incomplete.
-- Store checklist items and completion status in SQLite so they remain after page refreshes and backend restarts.
-- View distinct pending and completed tasks, with loading, validation, and request-error messages.
+### Academic Profile
 
-## Technology Stack
+- Save grade level (9–12), weighted and unweighted GPA, completed courses, course level (Regular, Honors, AP, IB, Dual Credit), grade, school year, SAT Math, SAT Reading and Writing, ACT Composite, and test dates.
+- Add, edit, and delete course and test-score records.
+- Course grades accept A–F with optional +/- or a percentage from 0 to 100. GPA accepts a broad numeric range from 0 to 10; schools use different GPA scales and weighting.
+- SAT section scores are 200–800; ACT Composite scores are 1–36.
+
+### Career Recommendations and Roadmaps
+
+- Match selected interests to curated career recommendations.
+- Open roadmaps for Cybersecurity; Software Engineering / Computer Science; Mechanical Engineering; Medicine / Healthcare; Business / Finance; and Law.
+- Roadmaps include suggested courses and advanced options, technical and soft skills, extracurricular ideas, projects, and flexible grade-by-grade guidance for grades 9–12.
+- Saved courses are matched to roadmap course categories so the app can acknowledge related coursework and show possible subjects to explore next.
+- Career catalog, interest selections, and roadmap content are handled in the frontend; career recommendations do not call an external AI service. Interest selections and selected pathway are not saved across page reloads.
+
+### University Goal Tracker
+
+- Search and save or remove goals from a starter catalog: Harvard, MIT, Stanford, UT Austin, and Boston University.
+- Review location, official admissions link, application materials, testing policies, published score ranges when verified, and deadlines when verified.
+- Each admissions fact includes its source URL and last-verified date. Details not verified for this catalog are labeled **“Not verified — check official admissions website.”**
+- Published score ranges describe the source’s stated cohort; they are not minimums or admission guarantees. The app does not calculate admission probabilities or GPA cutoffs.
+- General preparation ideas are suggestions, not university requirements.
+
+### Personalized Action Plan
+
+- Generate rule-based suggestions from the saved profile, selected career pathway, saved university goals, catalog facts, and current checklist.
+- Group suggestions by category and display priority and an explanation of why each was suggested.
+- Reuse the curated roadmap course, activity, and project content. Acknowledge saved courses, note missing profile information, and avoid assuming that a school offers a suggested course.
+- University reminders link to the official catalog sources and distinguish verified from unverified facts.
+- Add recommendations to My Checklist. A duplicate title is detected case-insensitively with surrounding whitespace ignored. The plan itself is generated in the browser and is not separately persisted; chosen checklist items are saved in SQLite.
+- The selected career pathway is page state. Use **Refresh saved information** in the Action Plan after changing profile details or university goals.
+
+### My Checklist
+
+- Add tasks and mark them complete or incomplete.
+- Tasks and completion state persist in SQLite across page refreshes and backend restarts, provided the same database file is used.
+- Checklist items can be created and updated, but there are no edit or delete endpoints.
+
+## Technology
 
 - Frontend: React 19 and Vite 8
 - Backend: Node.js and Express 5
-- Database: SQLite with `better-sqlite3`
-- Client checks: Vite production build and Oxlint
+- Database: SQLite using `better-sqlite3`
+- Client scripts: `dev`, `build`, `lint`, `test`, and `preview`
+- Server scripts: `start`, `dev`, and `test`
 
 ## Architecture
 
 ```mermaid
 flowchart LR
     Student[Student browser] --> React[React + Vite frontend]
-    React -->|HTTP /api requests| Express[Express API]
-    Express -->|better-sqlite3 queries| SQLite[(SQLite database)]
+    React -->|/api requests through Vite proxy| Express[Express API on 127.0.0.1:3001]
+    Express -->|better-sqlite3| SQLite[(server/data/collegepath.db)]
+    Migrations[Additive SQL migrations] --> SQLite
+    Catalog[Curated university catalog and source facts] -->|Upsert at server startup| SQLite
+    SQLite --- Profile[student_profile]
+    SQLite --- Courses[student_courses]
+    SQLite --- Scores[student_test_scores]
+    SQLite --- Universities[universities and university_facts]
+    SQLite --- Goals[student_university_goals]
+    SQLite --- Checklist[checklist_items]
+    React -->|Fetch profile, goals, catalog, and checklist| Express
+    React -->|Local rules use saved records and career catalog| ActionPlan[Personalized Action Plan]
+    ActionPlan -->|Selected action via recommendation endpoint| Express
+    Express -->|Add recommendation to existing checklist| Checklist
 ```
 
-The Vite development server proxies `/api` requests to Express at `http://localhost:3001`. Express creates the database and `checklist_items` table when it starts if they do not already exist. The local database file is `server/data/collegepath.db`.
+The client sends API requests to `/api`; Vite proxies these requests to Express at `http://127.0.0.1:3001`. Express binds to loopback only. Career recommendations, roadmaps, and the Action Plan rules run in the frontend. The Action Plan loads saved profile data, university goals/catalog data, and checklist tasks; when a student chooses an action, it sends that task to the existing checklist API.
 
 ## Run Locally in VS Code
 
-Prerequisites: Node.js 20.19+ or 22.12+ and npm. Open the project folder in VS Code.
+Prerequisites: Node.js 20.19+ or 22.12+ and npm. Open the repository folder in VS Code. Use two integrated terminals and leave both running.
 
-1. In a VS Code terminal, install the backend dependencies and start Express:
-
-   ```sh
-   cd server
-   npm ci
-   npm start
-   ```
-
-   The API listens at `http://localhost:3001`.
-
-2. Open a second VS Code terminal, install the frontend dependencies and start Vite:
-
-   ```sh
-   cd client
-   npm ci
-   npm run dev
-   ```
-
-3. Open the Local URL printed by Vite, normally `http://localhost:5173/`. If that port is in use, Vite selects another port and prints its URL.
-
-On Windows PowerShell, use `Set-Location server` or `Set-Location client` in place of `cd` if preferred. Keep both terminals running while using the app.
-
-## Run in GitHub Codespaces
-
-Open the repository in a Codespace. In the first Codespaces terminal, install and start the backend:
+**Terminal 1 — Express backend:**
 
 ```sh
 cd server
@@ -68,7 +87,33 @@ npm ci
 npm start
 ```
 
-In a second terminal, install and start Vite on an interface Codespaces can forward:
+The API listens at `http://127.0.0.1:3001`.
+
+**Terminal 2 — Vite frontend:**
+
+```sh
+cd client
+npm ci
+npm run dev
+```
+
+Open the Local URL printed by Vite (normally `http://localhost:5173/`). If the default port is busy, Vite selects and prints another available port.
+
+In Windows PowerShell, `Set-Location server` and `Set-Location client` can be used in place of `cd server` and `cd client`.
+
+## Run in GitHub Codespaces
+
+The app has no Codespaces-specific configuration. Create or open a Codespace for this repository. Use two terminals in that Codespace and keep both processes running.
+
+**Terminal 1 — Express backend:**
+
+```sh
+cd server
+npm ci
+npm start
+```
+
+**Terminal 2 — Vite frontend:**
 
 ```sh
 cd client
@@ -76,63 +121,104 @@ npm ci
 npm run dev -- --host 0.0.0.0
 ```
 
-Use the forwarded frontend port shown in the Codespaces **Ports** tab (normally port `5173`) and open it in a browser. Keep the Express process running on port `3001`; Vite proxies `/api` requests to it within the Codespace. If you need to call the API directly from outside the frontend, forward port `3001` as well. The Vite proxy target is configured for a frontend and backend running in the same Codespace.
+Open the forwarded Vite port shown in the Codespaces **Ports** tab. Keep the forwarded port private; do not make it public. Express remains bound to loopback inside the Codespace, and the Vite proxy forwards API requests to it. Do not enter real student data in a shared or publicly reachable Codespace.
 
-## API Endpoints
+## Local API
 
-All endpoints are served by Express on port `3001`.
+All routes are served by Express. Requests with a JSON body use `Content-Type: application/json`. The Vite frontend uses the same paths through its `/api` proxy. Student profile, goal, and checklist routes have no authentication; they are for the private local prototype only.
 
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/api/health` | Returns `{ "status": "ok" }` to check that the API is running. |
-| `GET` | `/api/checklist` | Returns checklist items, newest first. Each item has `id`, `title`, `completed`, and `created_at`. |
-| `POST` | `/api/checklist` | Creates a checklist item. JSON body: `{ "title": "Research application deadlines", "completed": false }`. `completed` is optional and defaults to `false`. Titles must be non-empty and at most 200 characters. Returns the created item with HTTP 201. |
-| `PATCH` | `/api/checklist/:id` | Sets an item's completion state. JSON body: `{ "completed": true }` or `{ "completed": false }`. Returns the updated item. Invalid input returns HTTP 400; an unknown item returns HTTP 404. |
+| Method | Path | Request | Response and behavior |
+|---|---|---|---|
+| `GET` | `/api/health` | — | `200` with `{ "status": "ok" }`. |
+| `GET` | `/api/profile` | — | `200` with `{ "profile": { "gradeLevel", "weightedGpa", "unweightedGpa", "updatedAt" }, "courses": [...], "testScores": [...] }`. Empty profile values are `null`; collections are arrays. |
+| `PUT` | `/api/profile` | `{ "gradeLevel": 11, "weightedGpa": 4.2, "unweightedGpa": 3.8 }`; use `null` for unset values. | `200` with the saved profile. Grade must be `null` or an integer from 9 to 12; GPA values must be `null` or numbers from 0 to 10. |
+| `GET` | `/api/courses` | — | `200` with an array of this local profile’s course records. |
+| `POST` | `/api/courses` | `{ "courseName": "Biology", "level": "Honors", "grade": "A-", "schoolYear": "2025-2026" }` | `201` with the new course. Course name is 1–120 characters; level is Regular, Honors, AP, IB, or Dual Credit; grade is A–F (optional +/-) or 0–100; school year must contain consecutive years. |
+| `PUT` | `/api/courses/:id` | Same fields as `POST /api/courses`. | `200` with the updated course; `400` for invalid input or ID; `404` if no course has that ID. |
+| `DELETE` | `/api/courses/:id` | — | `204` on deletion; `400` for invalid ID; `404` if no course has that ID. |
+| `GET` | `/api/test-scores` | — | `200` with an array of this local profile’s score records. |
+| `POST` | `/api/test-scores` | `{ "testType": "sat_math", "score": 720, "testDate": "2026-03-14" }`; `testDate` may be `null`. | `201` with the new score. `testType` is `sat_math`, `sat_reading_writing`, or `act_composite`; scores are integer 200–800 for SAT sections and 1–36 for ACT. Dates must be valid `YYYY-MM-DD` dates or `null`. |
+| `PUT` | `/api/test-scores/:id` | Same fields as `POST /api/test-scores`. | `200` with the updated score; `400` for invalid input or ID; `404` if no score has that ID. |
+| `DELETE` | `/api/test-scores/:id` | — | `204` on deletion; `400` for invalid ID; `404` if no score has that ID. |
+| `GET` | `/api/universities?search=MIT` | Optional `search` query, up to 80 characters. | `200` with catalog entries matching name, location, or catalog ID. Each entry includes `id`, `name`, `location`, `admissionsUrl`, and `facts` with `type`, `title`, `text`, `status`, `sourceUrl`, and `lastVerified`. Invalid search input returns `400`. This is catalog data, not student data. |
+| `GET` | `/api/university-goals` | — | `200` with saved goals, each containing `id`, `universityId`, and `createdAt`. |
+| `POST` | `/api/university-goals` | `{ "universityId": "mit" }` | `201` with the saved goal; `400` for invalid ID format; `404` when the ID is not in the catalog; `409` for a duplicate goal. |
+| `DELETE` | `/api/university-goals/:id` | — | `204` on deletion; `400` for invalid ID; `404` if no goal has that ID. |
+| `GET` | `/api/checklist` | — | `200` with checklist items, newest first. Each item contains `id`, `title`, `completed`, and `created_at`. |
+| `POST` | `/api/checklist` | `{ "title": "Ask my counselor about course options", "completed": false }`; `completed` is optional and defaults to `false`. | `201` with the created item. Title must contain 1–200 characters; `completed` must be boolean. |
+| `POST` | `/api/checklist/recommendation` | `{ "title": "Explore a supervised project" }` | `201` with a new incomplete checklist item. A case-insensitive duplicate (ignoring surrounding whitespace) returns `409` with `{ "error": "...", "item": <existing item> }`. Title must contain 1–200 characters. |
+| `PATCH` | `/api/checklist/:id` | `{ "completed": true }` or `{ "completed": false }` | `200` with the updated item; `400` for invalid ID or non-boolean value; `404` if no item has that ID. |
 
-Career recommendations are computed in the frontend from predefined career data; they do not use an API or external AI service.
+Malformed JSON receives `400`. Other unexpected server errors receive `500` with a generic error response.
 
-## Verify Checklist Persistence
+## SQLite, Migrations, and Existing Data
 
-1. Start the backend and frontend using the instructions above.
-2. In **My Checklist**, add a task and mark it complete or incomplete. The task should appear in the matching group.
-3. Refresh the browser. The task and its completion state should still be shown.
-4. Stop and restart only the Express terminal with `Ctrl+C`, then run `npm start` again from `server/`. Refresh the page; the same task and status should remain.
-5. To inspect the API response, open `http://localhost:3001/api/checklist` or `http://localhost:5173/api/checklist` (substitute the actual Vite port if it differs). The frontend URL uses Vite's `/api` proxy.
-6. To inspect the SQLite file directly, open `server/data/collegepath.db` with a SQLite viewer and query:
+The default database file is `server/data/collegepath.db`. The backend creates `checklist_items` and `schema_migrations` if they do not already exist. It reads sorted `.sql` files from `server/src/migrations/` and applies each unapplied migration in a transaction, recording its filename in `schema_migrations`.
 
-   ```sql
-   SELECT id, title, completed, created_at
-   FROM checklist_items
-   ORDER BY id DESC;
-   ```
+- `001_academic_profile.sql` adds the single-student profile, courses, test scores, their constraints, and indexes.
+- `002_university_goals.sql` adds the university catalog, sourced facts, saved university goals, and an index.
+- Catalog entries and facts are upserted at server startup. This maintains catalog content without deleting saved university goals.
+- No separate action-plan tables exist. The generated plan is browser state; adding an action inserts it into the existing checklist.
+- Migrations are additive; they do not drop or rewrite existing checklist rows. The migration runner skips files already recorded as applied.
 
-The database file is local and ignored by Git. A new clone or Codespace creates its own database when Express starts; checklist contents are not committed or shared through Git.
+To confirm which migrations have run, inspect only the migration names:
 
-## Demo Checklist Data
+```sql
+SELECT version, applied_at
+FROM schema_migrations
+ORDER BY version;
+```
 
-The development database may contain existing user-created tasks. This workspace also has two clearly labeled demo items:
+To verify saved data without printing course names, scores, or checklist text, inspect row counts:
 
-- `Demo: Compare college application deadlines` (incomplete)
-- `Demo: Write questions for a school counselor` (complete)
+```sql
+SELECT 'checklist_items' AS table_name, COUNT(*) AS row_count FROM checklist_items
+UNION ALL
+SELECT 'student_profile', COUNT(*) FROM student_profile
+UNION ALL
+SELECT 'student_courses', COUNT(*) FROM student_courses
+UNION ALL
+SELECT 'student_test_scores', COUNT(*) FROM student_test_scores
+UNION ALL
+SELECT 'student_university_goals', COUNT(*) FROM student_university_goals;
+```
 
-The demo items were added to the existing local database without modifying existing checklist rows. These local rows are not part of a fresh clone and are not tracked in Git.
+The `.db`, `.sqlite`, `.sqlite3`, `.env`, and `node_modules` patterns are excluded by `.gitignore`. A fresh clone or Codespace creates its own database; it does not fetch another machine’s ignored local records. Keep backups private and do not replace the database file when it contains data you need.
 
-## Checks
+## University Admissions Information: Sources and Limitations
 
-Run the frontend checks from `client/`:
+The starter catalog contains Harvard, MIT, Stanford, UT Austin, and Boston University. Verified facts include the official source URL and catalog last-verified date (`2026-11-04`). Admissions policies and deadlines can change, so open the source and verify the information for the application cycle you intend to use.
+
+Catalog details marked **“Not verified — check official admissions website.”** were not confirmed for this catalog and should not be treated as facts. Published test-score ranges are cohort-specific context, not minimums or promises. Preparation and extracurricular ideas are optional suggestions, never requirements. The app does not invent admission probabilities, guaranteed thresholds, or GPA cutoffs.
+
+## Privacy and Local-Prototype Limitations
+
+This is a local, single-student prototype with **no authentication or account separation**. The academic profile, university goals, and checklist are served by a loopback-bound Express API, but anyone with access to the same local database and application session shares that data. Keep the app and its ports private. Do not expose or publicly deploy it with personal academic data, make the Codespaces forwarded port public, or use a shared Codespace for real student information.
+
+Career and action-plan suggestions are rule-based and exploratory, not a measure of career fit or admission likelihood. Career interest choices and the selected Action Plan pathway are not persisted. University admissions facts are a small catalog and require rechecking with official sources.
+
+## Demo Day Walkthrough
+
+1. **Academic Profile:** Show the saved grade, courses, grades, GPA, and test records. Explain that this information is reused by roadmaps and the Action Plan rather than entered again.
+2. **Career Roadmaps:** Select interests in Career Recommendations, open a roadmap, and point out saved-course acknowledgements alongside optional course, skill, activity, project, and grade-level suggestions.
+3. **University Goals:** Search the catalog, inspect official source links and last-verified dates, and show how verified and unverified details are distinguished. Saved university goals persist in SQLite.
+4. **Action Plan:** Select a pathway (or open a roadmap first), review recommendation categories, priorities, and “Why this fits” explanations. Point out that course suggestions account for saved courses and school availability is not assumed. Add an action only if you intend to keep it in the checklist.
+5. **Checklist persistence:** Find the added task in My Checklist and mark it complete. Refresh the page to confirm that checklist items and completion states remain saved. No checklist delete endpoint is provided, so avoid adding temporary tasks to a database you need to keep unchanged.
+
+## Build, Lint, and Tests
+
+Run the frontend commands from `client/`:
 
 ```sh
 npm run build
 npm run lint
+npm test
 ```
 
-The server package currently provides `npm start` and `npm run dev`; it does not define a separate automated test script.
+Run the API and SQLite tests from `server/`:
 
-## Known Limitations
+```sh
+npm test
+```
 
-- Career suggestions come from a small, predefined rule-based catalog. They are exploratory examples, not an assessment or a promise of career fit.
-- Career interest selections and results are held in page state and are not saved.
-- The checklist is shared by anyone using the same local SQLite database; there are no accounts or per-student data separation.
-- Checklist items can be created and marked complete/incomplete, but there are no edit or delete endpoints.
-- The app is set up for local development and Codespaces preview. Production deployment and production server configuration are not included.
-- SQLite is local to the environment. A fresh clone starts with a new database; ignored local data is not pushed to GitHub.
+The server tests use temporary SQLite files and do not modify the default local database.
