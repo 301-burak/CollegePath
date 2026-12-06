@@ -57,7 +57,7 @@ Career and action-plan suggestions are starting points for exploration, not prof
 ```mermaid
 flowchart LR
     Student[Student browser] --> React[React + Vite frontend]
-    React -->|/api requests through Vite proxy| Express[Express API on 127.0.0.1:3001]
+    React -->|/api requests through Vite proxy| Express[Express API on port 3001]
     Express -->|better-sqlite3| SQLite[(server/data/collegepath.db)]
     Migrations[Additive SQL migrations] --> SQLite
     Catalog[Curated university catalog and source facts] -->|Upsert at server startup| SQLite
@@ -73,7 +73,7 @@ flowchart LR
     Express -->|Add recommendation to existing checklist| Checklist
 ```
 
-The client sends API requests to `/api`; Vite proxies these requests to Express at `http://127.0.0.1:3001`. Express binds to loopback only. Career recommendations, roadmaps, and the Action Plan rules run in the frontend. The Action Plan loads saved profile data, university goals/catalog data, and checklist tasks; when a student chooses an action, it sends that task to the existing checklist API.
+The client sends API requests to `/api`; Vite proxies these requests to Express at `http://127.0.0.1:3001` during local development. In production, Express uses the platform-provided port and binds to `0.0.0.0`. CORS allows only the origin configured by `FRONTEND_URL`. Career recommendations, roadmaps, and the Action Plan rules run in the frontend. The Action Plan loads saved profile data, university goals/catalog data, and checklist tasks; when a student chooses an action, it sends that task to the existing checklist API.
 
 ## Run Locally in VS Code
 
@@ -100,6 +100,28 @@ npm run dev
 Open the Local URL printed by Vite (normally `http://localhost:5173/`). If the default port is busy, Vite selects and prints another available port.
 
 In Windows PowerShell, `Set-Location server` and `Set-Location client` can be used in place of `cd server` and `cd client`.
+
+## Public Demo Deployment
+
+### Railway backend
+
+Create a Railway service from this repository with the service root directory set to `server`. Use `npm start` as the start command; the existing start script runs `node index.js`. Railway supplies `PORT`. Add a Railway persistent volume mounted at `/data`, then configure:
+
+| Variable | Value |
+| --- | --- |
+| `NODE_ENV` | `production` |
+| `DATABASE_PATH` | `/data/collegepath.db` |
+| `FRONTEND_URL` | The exact deployed Vercel origin, such as `https://collegepath-demo.vercel.app` (no trailing slash) |
+
+The backend listens on `0.0.0.0` in production and creates the database directory/file as needed. If your Railway volume uses a different mount point, set `DATABASE_PATH` to a database file inside that mount. Railway provides `PORT` automatically; do not hard-code it. `COLLEGEPATH_DATABASE_PATH` remains supported as a fallback for existing local setups, but use `DATABASE_PATH` for new deployments.
+
+### Vercel frontend
+
+Set the project root directory to `client`, build command to `npm run build`, and output directory to `dist`. The frontend calls relative `/api` paths, so configure a Vercel rewrite for `/api/:path*` to the Railway service URL, preserving the path. Direct browser-to-Railway requests would require a frontend code change to support a public API base URL; if you choose that approach later, ensure `FRONTEND_URL` exactly matches the deployed frontend origin. Do not put secrets in `VITE_` variables; they are embedded in the public frontend build.
+
+### Public-demo privacy
+
+This app has no authentication or account separation. All visitors share the same profile, university goals, and checklist, and the API accepts writes. CORS only controls which browser origins may read responses; it is not authentication and does not prevent direct API requests. Use sample data only, never enter or publish real student information, and start with a fresh Railway database rather than copying a local database file. Keep database files and environment files out of Git; do not add API keys or passwords to the repository.
 
 ## Run in GitHub Codespaces
 
@@ -193,7 +215,7 @@ Catalog details marked **“Not verified — check official admissions website.�
 
 ## Privacy and Local-Prototype Limitations
 
-This is a local, single-student prototype with **no authentication or account separation**. The academic profile, university goals, and checklist are served by a loopback-bound Express API, but anyone with access to the same local database and application session shares that data. Keep the app and its ports private. Do not expose or publicly deploy it with personal academic data, make the Codespaces forwarded port public, or use a shared Codespace for real student information.
+This is a single-student prototype with **no authentication or account separation**. The academic profile, university goals, and checklist are shared by anyone using the same deployment. Never use real student information in a public deployment, and do not treat CORS as access control. Use sample data only.
 
 Career and action-plan suggestions are rule-based and exploratory, not a measure of career fit or admission likelihood. Career interest choices and the selected Action Plan pathway are not persisted. University admissions facts are a small catalog and require rechecking with official sources.
 

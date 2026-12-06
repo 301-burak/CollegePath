@@ -17,6 +17,39 @@ after(() => {
   fs.rmSync(temporaryDirectory, { recursive: true, force: true })
 })
 
+test('CORS allows only the configured frontend origin', async () => {
+  const previousFrontendUrl = process.env.FRONTEND_URL
+  process.env.FRONTEND_URL = 'https://collegepath-demo.vercel.app'
+
+  const server = createApp({}).listen(0, '127.0.0.1')
+  try {
+    await new Promise((resolve) => server.once('listening', resolve))
+    const baseUrl = `http://127.0.0.1:${server.address().port}`
+
+    const allowedResponse = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: process.env.FRONTEND_URL },
+    })
+    assert.equal(
+      allowedResponse.headers.get('access-control-allow-origin'),
+      process.env.FRONTEND_URL,
+    )
+
+    const blockedResponse = await fetch(`${baseUrl}/api/health`, {
+      headers: { Origin: 'https://unrelated.example' },
+    })
+    assert.equal(blockedResponse.headers.get('access-control-allow-origin'), null)
+  } finally {
+    await new Promise((resolve, reject) => {
+      server.close((error) => error ? reject(error) : resolve())
+    })
+    if (previousFrontendUrl === undefined) {
+      delete process.env.FRONTEND_URL
+    } else {
+      process.env.FRONTEND_URL = previousFrontendUrl
+    }
+  }
+})
+
 test('academic profile routes validate, persist, and preserve existing checklist data', async (t) => {
   const databasePath = path.join(temporaryDirectory, 'test.sqlite')
   const seedDatabase = new Database(databasePath)
