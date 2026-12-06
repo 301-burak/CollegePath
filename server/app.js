@@ -1,4 +1,5 @@
 import express from 'express'
+import cors from 'cors'
 
 const COURSE_LEVELS = ['Regular', 'Honors', 'AP', 'IB', 'Dual Credit']
 const TEST_TYPES = ['sat_math', 'sat_reading_writing', 'act_composite']
@@ -113,6 +114,13 @@ export function createApp(store) {
   if (!store) throw new Error('A database store is required to create the CollegePath API.')
 
   const app = express()
+  const frontendUrl = process.env.FRONTEND_URL
+  app.use(cors({
+    origin: (origin, callback) => callback(
+      null,
+      Boolean(frontendUrl && origin === frontendUrl),
+    ),
+  }))
   app.use(express.json({ limit: '10kb' }))
 
   app.get('/api/health', (_request, response) => {
