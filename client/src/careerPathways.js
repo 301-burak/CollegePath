@@ -1,3 +1,5 @@
+import { apiUrl } from './api.js'
+
 export const careerPathways = [
   {
     id: 'cybersecurity',
@@ -375,7 +377,7 @@ export function getRoadmapViewModel(pathway, courses) {
 export async function fetchRoadmapCourses(fetcher = fetch) {
   let response
   try {
-    response = await fetcher('/api/profile')
+    response = await fetcher(apiUrl('/api/profile'))
   } catch {
     throw new Error('Unable to connect to your Academic Profile. Check that the local CollegePath server is running.')
   }

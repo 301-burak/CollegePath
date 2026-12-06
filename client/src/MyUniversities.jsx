@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { apiUrl } from './api.js'
 
 async function readJson(response, fallbackMessage) {
   let result
@@ -80,8 +81,8 @@ function MyUniversities() {
     async function fetchData() {
       try {
         const [catalogResponse, goalsResponse] = await Promise.all([
-          fetch('/api/universities'),
-          fetch('/api/university-goals'),
+          fetch(apiUrl('/api/universities')),
+          fetch(apiUrl('/api/university-goals')),
         ])
         const [catalog, savedGoals] = await Promise.all([
           readJson(catalogResponse, 'Unable to load the university catalog.'),
@@ -132,13 +133,15 @@ function MyUniversities() {
     setError('')
     try {
       if (existingGoal) {
-        const response = await fetch(`/api/university-goals/${existingGoal.id}`, { method: 'DELETE' })
+        const response = await fetch(apiUrl(`/api/university-goals/${existingGoal.id}`), {
+          method: 'DELETE',
+        })
         if (!response.ok) {
           await readJson(response, 'Unable to remove this university goal.')
         }
         setGoals((currentGoals) => currentGoals.filter((goal) => goal.id !== existingGoal.id))
       } else {
-        const response = await fetch('/api/university-goals', {
+        const response = await fetch(apiUrl('/api/university-goals'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ universityId: university.id }),

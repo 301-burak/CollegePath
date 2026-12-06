@@ -4,6 +4,7 @@ import {
   fetchActionPlanData,
   generateActionPlan,
 } from './actionPlan.js'
+import { apiUrl } from './api.js'
 import { careerPathways } from './careerPathways.js'
 
 async function readJson(response, fallback) {
@@ -124,7 +125,7 @@ function MyActionPlan({ pathwayId, onPathwayChange, checklistItems, onChecklistI
     setRequestError('')
     setStatus('')
     try {
-      const response = await fetch('/api/checklist/recommendation', {
+      const response = await fetch(apiUrl('/api/checklist/recommendation'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: recommendation.title }),
